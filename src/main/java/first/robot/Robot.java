@@ -5,20 +5,23 @@
 package first.robot;
 
 import org.wpilib.command3.Scheduler;
-import org.wpilib.command3.button.CommandGamepad;
+import org.wpilib.command3.button.CommandXboxController;
 import org.wpilib.framework.OpModeRobot;
 import first.robot.constants.DriverConstants;
-import first.robot.mechanisms.ExampleMechanism;
+import first.robot.mechanisms.Arm;
 
 public class Robot extends OpModeRobot {
-  final ExampleMechanism exampleMechanism = new ExampleMechanism();
-  final CommandGamepad exampleController =
-      new CommandGamepad(DriverConstants.DRIVER_CONTROLLER_PORT);
+  // Create the arm
+  public final Arm arm = new Arm();
+  // Create our controller
+  public final CommandXboxController controller =
+      new CommandXboxController(DriverConstants.DRIVER_CONTROLLER_PORT);
 
   public Robot() {}
 
   @Override
   public void robotPeriodic() {
+    // We need to call this every loop to make commands work
     Scheduler.getDefault().run();
   }
 }
