@@ -17,7 +17,10 @@ public class MoveArmAuto extends PeriodicOpMode {
         this.robot = robot;
         // Auto essentially consists of a sequence of commands that we run one after another
         autonomous = Command.sequence(
-            robot.arm.moveCompletelyToPositionCommand(0)
+            robot.arm.moveCompletelyToPositionCommand(0),
+            robot.arm.moveCompletelyToPositionCommand(-45),
+            robot.arm.moveCompletelyToPositionCommand(45),
+            robot.arm.moveCompletelyToPositionCommand(-45)
         )
         .named("MoveArmAutoAutonomous");
     }
