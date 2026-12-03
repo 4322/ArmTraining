@@ -11,9 +11,7 @@ import first.robot.constants.DriverConstants;
 import first.robot.mechanisms.Arm;
 
 public class Robot extends OpModeRobot {
-  // Create the arm
-  public final Arm arm = new Arm();
-  // Create our controller
+ 
   public final CommandXboxController controller =
       new CommandXboxController(DriverConstants.DRIVER_CONTROLLER_PORT);
 
