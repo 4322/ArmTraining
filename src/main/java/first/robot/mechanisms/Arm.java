@@ -5,7 +5,14 @@ import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
 import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.math.util.Units;
+import org.wpilib.tunable.Tunable;
+import org.wpilib.tunable.TunableConfig;
+import org.wpilib.tunable.TunableDouble;
+import org.wpilib.tunable.TunableOption;
+import org.wpilib.tunable.Tunables;
+
 import com.ctre.phoenix6.StatusCode;
+import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.MotionMagicVoltage;
 import com.ctre.phoenix6.hardware.TalonFX;
@@ -20,7 +27,14 @@ public class Arm implements Mechanism {
     private TalonFXConfiguration motorConfig = new TalonFXConfiguration();
     private double targetPosDeg = 0;
 
+    // We will use these to tune the PID constants for the arm
+    private final TunableDouble kP;
+    private final TunableDouble kI;
+    private final TunableDouble kD;
+    private final TunableDouble kG;
+
     public Arm() {
+
         // Create the actual motor object
         motor = new TalonFX(ArmConstants.motorID, SystemcoreConstants.bus0);
 
@@ -43,10 +57,35 @@ public class Arm implements Mechanism {
         motorConfig.MotorOutput.NeutralMode = ArmConstants.neutralMode;
 
         // PID constants
-        motorConfig.Slot0.kP = ArmConstants.kP;
-        motorConfig.Slot0.kI = ArmConstants.kI;
-        motorConfig.Slot0.kD = ArmConstants.kD;
-        motorConfig.Slot0.kG = ArmConstants.kG;
+        kP = TunableDouble.createConfig(ArmConstants.kP,
+            TunableConfig.of(TunableOption.onTune(
+                // We want updatePID() to be called when we change the value in Elastic
+                this::updatePID
+            )));
+        kI = TunableDouble.createConfig(ArmConstants.kI,
+            TunableConfig.of(TunableOption.onTune(
+                this::updatePID
+            )));
+        kD = TunableDouble.createConfig(ArmConstants.kD,
+            TunableConfig.of(TunableOption.onTune(
+                this::updatePID
+            )));
+        kG = TunableDouble.createConfig(ArmConstants.kG,
+            TunableConfig.of(TunableOption.onTune(
+                this::updatePID
+            )));
+
+        // Publish the tunables so we can see them
+        Tunables.publish("arm/kP", kP);
+        Tunables.publish("arm/kI", kI);
+        Tunables.publish("arm/kD", kD);
+        Tunables.publish("arm/kG", kG);
+
+        // Set the default pid values for the motor
+        motorConfig.Slot0.kP = kP.get();
+        motorConfig.Slot0.kI = kI.get();
+        motorConfig.Slot0.kD = kD.get();
+        motorConfig.Slot0.kG = kG.get();
 
         // Apply the config to the motor
         StatusCode configStatus = motor.getConfigurator().apply(motorConfig);
@@ -69,6 +108,22 @@ public class Arm implements Mechanism {
         // Logging to record the position/target position
         Logger.recordOutput("arm/position", motor.getPosition().getValueAsDouble());
         Logger.recordOutput("arm/targetPosDeg", targetPosDeg);
+    }
+
+    /**
+     * Called whenever the value of kP, kI, kD, or kG changes (when we change it in Elastic for tuning)
+     * Sets the kP, kI, kD, and kG of the motor to the current tunable values
+     */
+    public void updatePID() {
+        // Create a new pid config for slot 0 that we'll apply
+        Slot0Configs pidConfig = new Slot0Configs();
+        pidConfig.kP = kP.get();
+        pidConfig.kI = kI.get();
+        pidConfig.kD = kD.get();
+        pidConfig.kG = kG.get();
+
+        // Update the slot 0 config on the motor
+        motor.getConfigurator().refresh(pidConfig);
     }
 
     /**
