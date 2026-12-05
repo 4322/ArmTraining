@@ -27,6 +27,8 @@ public class MoveArmAuto extends PeriodicOpMode {
 
     @Override
     public void start() {
+        // Arm should be at 0 position when we start auto
+        robot.arm.initPosition(0);
         // Schedule our autonomous when we start auto
         Scheduler.getDefault().schedule(autonomous);
     }

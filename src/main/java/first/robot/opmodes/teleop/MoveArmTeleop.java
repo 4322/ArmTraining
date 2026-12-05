@@ -1,5 +1,6 @@
 package first.robot.opmodes.teleop;
 
+import org.wpilib.command3.Command;
 import org.wpilib.opmode.PeriodicOpMode;
 import org.wpilib.opmode.Teleop;
 import org.wpilib.tunable.TunableDouble;
@@ -24,6 +25,17 @@ public class MoveArmTeleop extends PeriodicOpMode {
     // controller.a() is a trigger. When that trigger becomes true, .onTrue(),
     // we run the setTargetPositionCommand() command
     robot.controller.a().onTrue(robot.arm.setTargetPositionCommand(targetPosDeg.get()));
+    
+    // rehome arm
+    robot.controller.dpadDown().onTrue(Command.noRequirements(coroutine -> robot.arm.initPosition(0))
+    .named("Init arm position")
+    );
+  }
+
+  @Override
+  public void start() {
+    // Arm should be in 0 position before starting teleop
+    robot.arm.initPosition(0);
   }
 
   // We need the @Override since PeriodicOpMode already has its own periodic(), and we want to replace it

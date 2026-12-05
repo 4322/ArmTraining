@@ -175,6 +175,7 @@ public class Arm implements Mechanism {
      */
     public void initPosition(double posDeg) {
         motor.setPosition(posDeg);  
+        targetPosDeg = posDeg;
     }
 
 }
